@@ -154,6 +154,7 @@ const toPrismaData = (
 	const model = getModelInfo(collection.modelName)
 	const data: Record<string, unknown> = {}
 	for (const [syncName, value] of Object.entries(record)) {
+		if (syncName === "_status" || syncName === "_changed") continue
 		const field = fieldBySyncName(collection.modelName, syncName)
 		if (!field)
 			throw invalidSyncData(
@@ -325,6 +326,16 @@ const findAllForUser = async (
 		}
 	}
 	return changes
+}
+
+const findUserForMigration = async (
+	client: Prisma.TransactionClient,
+	userId: string,
+) => {
+	const user = await getDelegate(client, "User").findFirst({
+		where: { id: userId },
+	})
+	return user ? serializeRecord("User", user) : null
 }
 
 const findChangesSince = async (
@@ -555,6 +566,7 @@ const syncRepository = {
 	updateSyncTimestamp,
 	assertNoRemoteConflict,
 	findAllForUser,
+	findUserForMigration,
 	findChangesSince,
 	pushRecord,
 	deleteRecord,

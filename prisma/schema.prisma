@@ -21,6 +21,7 @@ model User {
   id          String  @id
   name        String
   mascotName  String? @map("mascot_name")
+  mascotType  String? @map("mascot_type")
   email       String
   totalPoints Float   @default(0) @map("total_points")
   level       Float   @default(1)

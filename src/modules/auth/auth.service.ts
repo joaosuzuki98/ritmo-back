@@ -52,6 +52,7 @@ const makePublicUser = (user: {
 	id: string
 	name: string
 	mascotName: string | null
+	mascotType: string | null
 	email: string
 	totalPoints: number
 	level: number
@@ -61,6 +62,7 @@ const makePublicUser = (user: {
 	id: user.id,
 	name: user.name,
 	mascotName: user.mascotName,
+	mascotType: user.mascotType,
 	email: user.email,
 	totalPoints: user.totalPoints,
 	level: user.level,

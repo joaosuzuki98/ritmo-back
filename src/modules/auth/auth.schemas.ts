@@ -57,6 +57,7 @@ const authUserSchema = registry.register(
 		id: z.string(),
 		name: z.string(),
 		mascotName: z.string().nullable(),
+		mascotType: z.string().nullable(),
 		email: z.string().email(),
 		totalPoints: z.number(),
 		level: z.number(),
