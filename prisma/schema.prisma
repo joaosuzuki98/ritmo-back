@@ -52,9 +52,29 @@ model User {
   syncState               SyncState?
   syncChanges             SyncChange[]
   aiProposals             AiProposal[]
+  friendRequestsSent      Friendship[] @relation("FriendshipSender")
+  friendRequestsReceived  Friendship[] @relation("FriendshipRecipient")
 
   @@index([email])
   @@map("users")
+}
+
+model Friendship {
+  id          String   @id @default(uuid()) @db.Uuid
+  senderId    String   @map("sender_id")
+  recipientId String   @map("recipient_id")
+  userLow     String   @map("user_low")
+  userHigh    String   @map("user_high")
+  status      String   @default("pending")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  sender    User @relation("FriendshipSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User @relation("FriendshipRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([userLow, userHigh])
+  @@index([recipientId, status])
+  @@index([senderId, status])
+  @@map("friendships")
 }
 
 model Category {

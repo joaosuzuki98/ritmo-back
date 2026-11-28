@@ -6,6 +6,7 @@ import { registry } from "./openapi-registry.js"
 import "../auth/auth.openapi.js"
 import "../ai/ai.openapi.js"
 import "../health/health.openapi.js"
+import "../friends/friends.openapi.js"
 import "../sync/sync.openapi.js"
 
 const require = createRequire(import.meta.url)

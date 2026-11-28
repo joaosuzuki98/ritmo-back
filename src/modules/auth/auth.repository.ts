@@ -190,3 +190,6 @@ export const authRepository = {
 export type AuthCredentialWithUser = Prisma.AuthCredentialGetPayload<{
 	include: { user: true }
 }>
+
+export const findUserByHandle = (handle: string) =>
+	prisma.user.findUnique({ where: { handle }, select: { id: true } })
