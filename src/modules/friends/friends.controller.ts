@@ -19,6 +19,15 @@ export const getPublicProfile = async (
 	response.json(await friendsService.getProfile(id, timeZone))
 }
 
+export const listProfileFriends = async (
+	request: Request,
+	response: Response,
+) => {
+	const { id } = publicProfileParamsSchema.parse(request.params)
+	const { page, pageSize } = friendsPaginationSchema.parse(request.query)
+	response.json(await friendsService.listFriends(id, page, pageSize))
+}
+
 export const sendInvitation = async (request: Request, response: Response) => {
 	const { handle } = friendRequestSchema.parse(request.body)
 	await friendsService.send(

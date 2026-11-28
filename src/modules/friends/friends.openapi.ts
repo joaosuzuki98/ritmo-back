@@ -44,6 +44,23 @@ registry.registerPath({
 })
 registry.registerPath({
 	method: "get",
+	path: "/api/v1/friends/profiles/{id}/friends",
+	tags: ["Friends"],
+	security: [{ bearerAuth: [] }],
+	request: {
+		params: publicProfileParamsSchema,
+		query: friendsPaginationSchema,
+	},
+	responses: {
+		200: {
+			description: "Accepted friends of the profile",
+			content: { "application/json": { schema: friendPageSchema } },
+		},
+		...common,
+	},
+})
+registry.registerPath({
+	method: "get",
 	path: "/api/v1/friends",
 	tags: ["Friends"],
 	security: [{ bearerAuth: [] }],

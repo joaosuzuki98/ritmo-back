@@ -38,6 +38,30 @@ beforeAll(async () => {
 })
 beforeEach(() => vi.resetAllMocks())
 describe("friends routes", () => {
+	it("returns paginated accepted friends for the requested profile", async () => {
+		expect(
+			(await request(app).get("/api/v1/friends/profiles/other/friends")).status,
+		).toBe(401)
+		mocks.listFriends.mockResolvedValue({
+			data: [],
+			page: 2,
+			pageSize: 5,
+			totalItems: 0,
+			totalPages: 0,
+		})
+		const response = await request(app)
+			.get("/api/v1/friends/profiles/other/friends?page=2&pageSize=5")
+			.set("Authorization", "Bearer token")
+		expect(response.status).toBe(200)
+		expect(mocks.listFriends).toHaveBeenCalledWith("other", 2, 5)
+		expect(
+			(
+				await request(app)
+					.get("/api/v1/friends/profiles/other/friends?pageSize=101")
+					.set("Authorization", "Bearer token")
+			).status,
+		).toBe(422)
+	})
 	it("requires authentication and returns only the requested public summary", async () => {
 		expect(
 			(await request(app).get("/api/v1/friends/profiles/other")).status,
