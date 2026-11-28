@@ -37,6 +37,7 @@ const pullChanges = async (
 	lastPulledAt: number | null,
 	refreshMascotType = false,
 	refreshHandle = false,
+	refreshExperience = false,
 ) =>
 	syncRepository.transaction(async (client) => {
 		const currentTimestamp = await syncRepository.lockSyncState(client, userId)
@@ -61,7 +62,10 @@ const pullChanges = async (
 						userId,
 						BigInt(lastPulledAt),
 					)
-		if (lastPulledAt !== null && (refreshMascotType || refreshHandle)) {
+		if (
+			lastPulledAt !== null &&
+			(refreshMascotType || refreshHandle || refreshExperience)
+		) {
 			const userChanges = changes.users
 			if (
 				userChanges &&

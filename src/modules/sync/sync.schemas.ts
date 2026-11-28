@@ -16,6 +16,7 @@ const syncPullRequestSchema = registry.register(
 		lastPulledAt: z.number().int().nonnegative().nullable(),
 		refreshMascotType: z.boolean().optional(),
 		refreshHandle: z.boolean().optional(),
+		refreshExperience: z.boolean().optional(),
 	}),
 )
 

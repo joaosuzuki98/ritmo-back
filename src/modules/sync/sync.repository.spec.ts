@@ -52,3 +52,70 @@ describe("sync user mascot", () => {
 		})
 	})
 })
+
+describe("completion record experience", () => {
+	it("awards on creation and reverses on deletion", async () => {
+		let completion: {
+			id: string
+			habitId: string
+			date: bigint
+			status: string
+		} | null = null
+		let active = false
+		const client = {
+			habit: { findFirst: vi.fn().mockResolvedValue({ id: "habit-1" }) },
+			completionRecord: {
+				findFirst: vi.fn().mockImplementation(async (args) => {
+					if (args.select?.status)
+						return completion ? { status: completion.status } : null
+					return completion
+				}),
+				create: vi.fn().mockImplementation(async ({ data }) => {
+					completion = data
+					return completion
+				}),
+				delete: vi.fn().mockImplementation(async () => {
+					const previous = completion
+					completion = null
+					return previous
+				}),
+			},
+			experienceAward: {
+				findUnique: vi.fn().mockImplementation(async () => ({ active })),
+				upsert: vi.fn().mockImplementation(async ({ update }) => {
+					active = update.active
+				}),
+			},
+			user: { update: vi.fn() },
+			syncChange: { create: vi.fn() },
+		}
+		await syncRepository.pushRecord(
+			client as never,
+			"user-1",
+			"completion_records",
+			"created",
+			{
+				id: "completion-1",
+				habit_id: "habit-1",
+				date: 42,
+				status: "completed",
+			},
+			100n,
+		)
+		expect(client.user.update).toHaveBeenCalledWith({
+			where: { id: "user-1" },
+			data: { totalPoints: { increment: 10 }, updatedAt: 100n },
+		})
+		await syncRepository.deleteRecord(
+			client as never,
+			"user-1",
+			"completion_records",
+			"completion-1",
+			101n,
+		)
+		expect(client.user.update).toHaveBeenLastCalledWith({
+			where: { id: "user-1" },
+			data: { totalPoints: { increment: -10 }, updatedAt: 101n },
+		})
+	})
+})

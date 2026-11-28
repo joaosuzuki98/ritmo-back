@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client"
 import { prisma } from "../shared/database.js"
 import { AppError, problemTypeUri } from "../shared/errors.js"
 import { syncCollectionByName, syncCollections } from "./sync.collections.js"
+import { refreshExperienceAward } from "./sync.experience.js"
 
 type SyncRecord = Record<string, unknown> & { id: string }
 type SyncDelegate = {
@@ -413,7 +414,15 @@ const pushRecord = async (
 	const data = toPrismaData(collectionName, userId, record, operation)
 	await verifyReferences(client, collectionName, userId, data)
 	const where = { AND: [collection.whereForOwner(userId), { id }] }
+	const previousCompletion =
+		collectionName === "completion_records" && operation === "updated"
+			? await client.completionRecord.findFirst({
+					where: { id, habit: { userId } },
+					select: { habitId: true, date: true },
+				})
+			: null
 
+	let saved: SyncRecord
 	if (operation === "created") {
 		const existing = await delegate.findFirst({
 			where: { id },
@@ -427,7 +436,7 @@ const pushRecord = async (
 				code: "SYNC_CONFLICT",
 			})
 		}
-		await withSyncConflict(
+		saved = await withSyncConflict(
 			() => delegate.create({ data: { ...data, id, updatedAt: timestamp } }),
 			`Could not create record '${id}' because it conflicts with existing data.`,
 		)
@@ -441,7 +450,7 @@ const pushRecord = async (
 				code: "SYNC_CONFLICT",
 			})
 		}
-		await withSyncConflict(
+		saved = await withSyncConflict(
 			() =>
 				delegate.update({
 					where: { id },
@@ -449,6 +458,24 @@ const pushRecord = async (
 				}),
 			`Could not update record '${id}' because it conflicts with current data.`,
 		)
+	}
+	if (collectionName === "completion_records") {
+		const habitId = saved.habitId as string
+		const date = saved.date as bigint
+		if (
+			previousCompletion &&
+			(previousCompletion.habitId !== habitId ||
+				previousCompletion.date !== date)
+		) {
+			await refreshExperienceAward(
+				client,
+				userId,
+				previousCompletion.habitId,
+				previousCompletion.date,
+				timestamp,
+			)
+		}
+		await refreshExperienceAward(client, userId, habitId, date, timestamp)
 	}
 	await client.syncChange.create({
 		data: {
@@ -505,7 +532,10 @@ const deleteRecord = async (
 	}
 	const existing = await delegate.findFirst({
 		where: { AND: [collection.whereForOwner(userId), { id }] },
-		select: { id: true },
+		select:
+			collectionName === "completion_records"
+				? { id: true, habitId: true, date: true }
+				: { id: true },
 	})
 	if (!existing) return
 	if (collectionName === "categories") {
@@ -547,6 +577,15 @@ const deleteRecord = async (
 		() => delegate.delete({ where: { id } }),
 		`Could not delete record '${id}' because related data still exists.`,
 	)
+	if (collectionName === "completion_records") {
+		await refreshExperienceAward(
+			client,
+			userId,
+			existing.habitId as string,
+			existing.date as bigint,
+			timestamp,
+		)
+	}
 	await client.syncChange.create({
 		data: {
 			userId,

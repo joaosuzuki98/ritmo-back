@@ -51,11 +51,13 @@ model User {
   passwordResetCodes      PasswordResetCode[]
   syncState               SyncState?
   syncChanges             SyncChange[]
+  experienceAwards        ExperienceAward[]
   aiProposals             AiProposal[]
   friendRequestsSent      Friendship[] @relation("FriendshipSender")
   friendRequestsReceived  Friendship[] @relation("FriendshipRecipient")
 
   @@index([email])
+  @@index([totalPoints(sort: Desc), id])
   @@map("users")
 }
 
@@ -237,6 +239,7 @@ model CompletionRecord {
 
   @@index([habitId])
   @@index([date])
+  @@index([habitId, date, updatedAt(sort: Desc), id(sort: Desc)])
   @@map("completion_records")
 }
 
@@ -656,4 +659,18 @@ model SyncChange {
   @@index([userId, changedAt])
   @@index([userId, tableName, recordId, changedAt])
   @@map("sync_changes")
+}
+
+// Awards remain after a habit is removed, preserving previously earned XP.
+model ExperienceAward {
+  userId  String  @map("user_id")
+  habitId String  @map("habit_id")
+  date    BigInt
+  active  Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([habitId, date])
+  @@index([userId])
+  @@map("experience_awards")
 }

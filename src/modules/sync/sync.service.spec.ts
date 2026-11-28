@@ -54,4 +54,20 @@ describe("sync mascot migration", () => {
 		const result = await syncService.pullChanges("user-1", 50, false, true)
 		expect(result.changes.users?.updated).toEqual([user])
 	})
+
+	it("refreshes server XP when requested by the client", async () => {
+		const user = { id: "user-1", total_points: 20 }
+		repository.findChangesSince.mockResolvedValue({
+			users: { created: [], updated: [], deleted: [] },
+		})
+		repository.findUserForMigration.mockResolvedValue(user)
+		const result = await syncService.pullChanges(
+			"user-1",
+			50,
+			false,
+			false,
+			true,
+		)
+		expect(result.changes.users?.updated).toEqual([user])
+	})
 })
