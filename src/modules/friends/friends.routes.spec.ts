@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
 	decide: vi.fn(),
 	listFriends: vi.fn(),
 	listInvitations: vi.fn(),
+	getProfile: vi.fn(),
 }))
 vi.mock("./friends.service.js", () => ({ friendsService: mocks }))
 vi.mock("../auth/index.js", () => ({
@@ -37,6 +38,18 @@ beforeAll(async () => {
 })
 beforeEach(() => vi.resetAllMocks())
 describe("friends routes", () => {
+	it("requires authentication and returns only the requested public summary", async () => {
+		expect(
+			(await request(app).get("/api/v1/friends/profiles/other")).status,
+		).toBe(401)
+		mocks.getProfile.mockResolvedValue({ id: "other", habitCount: 10 })
+		const response = await request(app)
+			.get("/api/v1/friends/profiles/other")
+			.set("Authorization", "Bearer token")
+		expect(response.status).toBe(200)
+		expect(response.body).toEqual({ id: "other", habitCount: 10 })
+		expect(mocks.getProfile).toHaveBeenCalledWith("other", "UTC")
+	})
 	it("requires authentication", async () => {
 		expect(
 			(

@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client"
 import { findUserByHandle } from "../auth/index.js"
 import { AppError, problemTypeUri } from "../shared/errors.js"
+import { getPublicProfileStats } from "../sync/index.js"
 import { friendsRepository } from "./friends.repository.js"
 
 const error = (statusCode: number, code: string, detail: string) =>
@@ -11,6 +12,12 @@ const error = (statusCode: number, code: string, detail: string) =>
 		detail,
 	})
 export const friendsService = {
+	getProfile: async (userId: string, timeZone: string) => {
+		const profile = await getPublicProfileStats(userId, timeZone)
+		if (!profile) throw error(404, "USER_NOT_FOUND", "Usuário não encontrado.")
+		const friendCount = await friendsRepository.countFriends(userId)
+		return { ...profile, friendCount }
+	},
 	send: async (userId: string, handle: string) => {
 		const target = await findUserByHandle(handle)
 		if (!target) throw error(404, "USER_NOT_FOUND", "Usuário não encontrado.")

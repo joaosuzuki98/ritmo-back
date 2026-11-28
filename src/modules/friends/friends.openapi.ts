@@ -10,6 +10,9 @@ import {
 	friendRequestSchema,
 	friendsPaginationSchema,
 	invitationPageSchema,
+	publicProfileParamsSchema,
+	publicProfileQuerySchema,
+	publicProfileSchema,
 } from "./friends.schemas.js"
 
 const problem = (description: string, schema = problemDetailsSchema) => ({
@@ -21,6 +24,24 @@ const common = {
 	422: problem("Invalid input", validationProblemDetailsSchema),
 	500: problem("Unexpected error"),
 }
+registry.registerPath({
+	method: "get",
+	path: "/api/v1/friends/profiles/{id}",
+	tags: ["Friends"],
+	security: [{ bearerAuth: [] }],
+	request: {
+		params: publicProfileParamsSchema,
+		query: publicProfileQuerySchema,
+	},
+	responses: {
+		200: {
+			description: "Public profile summary",
+			content: { "application/json": { schema: publicProfileSchema } },
+		},
+		404: problem("User not found"),
+		...common,
+	},
+})
 registry.registerPath({
 	method: "get",
 	path: "/api/v1/friends",

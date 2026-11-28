@@ -18,6 +18,46 @@ export const friendDecisionSchema = registry.register(
 	}),
 )
 export const friendIdSchema = z.object({ id: z.string().uuid() })
+export const publicProfileParamsSchema = registry.register(
+	"PublicProfileParams",
+	z.object({ id: z.string().min(1).max(255) }),
+)
+export const publicProfileQuerySchema = registry.register(
+	"PublicProfileQuery",
+	z.object({
+		timeZone: z
+			.string()
+			.max(100)
+			.default("UTC")
+			.refine((value) => {
+				try {
+					new Intl.DateTimeFormat("en", { timeZone: value })
+					return true
+				} catch {
+					return false
+				}
+			}, "Invalid time zone"),
+	}),
+)
+export const publicProfileSchema = registry.register(
+	"PublicProfile",
+	z.object({
+		id: z.string(),
+		name: z.string(),
+		handle: z.string(),
+		mascotName: z.string().nullable(),
+		mascotType: z.string().nullable(),
+		totalPoints: z.number(),
+		habitCount: z.number().int().nonnegative(),
+		todoCount: z.number().int().nonnegative(),
+		eventCount: z.number().int().nonnegative(),
+		taskCount: z.number().int().nonnegative(),
+		completedHabits: z.number().int().nonnegative(),
+		completionDays: z.number().int().nonnegative(),
+		dayStreak: z.number().int().nonnegative(),
+		friendCount: z.number().int().nonnegative(),
+	}),
+)
 export const friendsPaginationSchema = registry.register(
 	"FriendsPagination",
 	z.object({

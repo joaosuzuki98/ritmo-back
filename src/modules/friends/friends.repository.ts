@@ -7,6 +7,13 @@ const userSelect = {
 	mascotType: true,
 } as const
 export const friendsRepository = {
+	countFriends: (userId: string) =>
+		prisma.friendship.count({
+			where: {
+				status: "accepted",
+				OR: [{ senderId: userId }, { recipientId: userId }],
+			},
+		}),
 	create: (senderId: string, recipientId: string) => {
 		const [userLow, userHigh] = [senderId, recipientId].sort()
 		if (!userLow || !userHigh) throw new Error("Missing friendship user.")

@@ -5,8 +5,19 @@ import {
 	friendIdSchema,
 	friendRequestSchema,
 	friendsPaginationSchema,
+	publicProfileParamsSchema,
+	publicProfileQuerySchema,
 } from "./friends.schemas.js"
 import { friendsService } from "./friends.service.js"
+
+export const getPublicProfile = async (
+	request: Request,
+	response: Response,
+) => {
+	const { id } = publicProfileParamsSchema.parse(request.params)
+	const { timeZone } = publicProfileQuerySchema.parse(request.query)
+	response.json(await friendsService.getProfile(id, timeZone))
+}
 
 export const sendInvitation = async (request: Request, response: Response) => {
 	const { handle } = friendRequestSchema.parse(request.body)
