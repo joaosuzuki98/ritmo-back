@@ -6,6 +6,7 @@ import {
 	isPasswordResetEmailConfigured,
 	sendPasswordResetCode,
 } from "./auth.email.js"
+import { isReservedHandle, makeHandleCandidate } from "./auth.handle.js"
 import { authRepository } from "./auth.repository.js"
 import type {
 	LoginRequest,
@@ -51,6 +52,7 @@ const verifyPassword = async (hash: string, password: string) => {
 const makePublicUser = (user: {
 	id: string
 	name: string
+	handle: string
 	mascotName: string | null
 	mascotType: string | null
 	email: string
@@ -61,6 +63,7 @@ const makePublicUser = (user: {
 }) => ({
 	id: user.id,
 	name: user.name,
+	handle: user.handle,
 	mascotName: user.mascotName,
 	mascotType: user.mascotType,
 	email: user.email,
@@ -112,17 +115,57 @@ export const authService = {
 		const refresh = createRefreshToken()
 		const now = new Date()
 		let user: Awaited<ReturnType<typeof authRepository.createAccount>>
+		const passwordHash = await hashPassword(input.password)
+		for (let attempt = 0; ; attempt++) {
+			try {
+				user = await authRepository.createAccount({
+					userId: randomUUID(),
+					name: input.name.trim(),
+					handle: makeHandleCandidate(input.name, attempt),
+					mascotName: input.mascotName.trim(),
+					email,
+					passwordHash,
+					sessionId: refresh.sessionId,
+					refreshTokenHash: hashRefreshToken(refresh.token),
+					idleExpiresAt: createRefreshExpiry(now),
+				})
+				break
+			} catch (error) {
+				if (
+					error instanceof Prisma.PrismaClientKnownRequestError &&
+					error.code === "P2002"
+				) {
+					if (await authRepository.findCredentialByEmail(email))
+						throw new AuthServiceError(
+							409,
+							"EMAIL_IN_USE",
+							"Já existe uma conta com este email.",
+						)
+					if (attempt < 9) continue
+				}
+				throw error
+			}
+		}
+		return makeAuthResponse(user, refresh.sessionId, refresh.token)
+	},
+	checkHandle: async (userId: string, handle: string) => {
+		const owner = await authRepository.findByHandle(handle)
+		return {
+			handle,
+			available: !isReservedHandle(handle) && (!owner || owner.id === userId),
+		}
+	},
+	updateHandle: async (userId: string, handle: string) => {
+		if (isReservedHandle(handle)) {
+			throw new AuthServiceError(
+				409,
+				"HANDLE_IN_USE",
+				"Este nome de usuário não está disponível.",
+			)
+		}
 		try {
-			user = await authRepository.createAccount({
-				userId: randomUUID(),
-				name: input.name.trim(),
-				mascotName: input.mascotName.trim(),
-				email,
-				passwordHash: await hashPassword(input.password),
-				sessionId: refresh.sessionId,
-				refreshTokenHash: hashRefreshToken(refresh.token),
-				idleExpiresAt: createRefreshExpiry(now),
-			})
+			const user = await authRepository.updateHandle(userId, handle)
+			return { handle: user.handle }
 		} catch (error) {
 			if (
 				error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -130,13 +173,12 @@ export const authService = {
 			) {
 				throw new AuthServiceError(
 					409,
-					"EMAIL_IN_USE",
-					"Já existe uma conta com este email.",
+					"HANDLE_IN_USE",
+					"Este nome de usuário não está disponível.",
 				)
 			}
 			throw error
 		}
-		return makeAuthResponse(user, refresh.sessionId, refresh.token)
 	},
 	login: async ({ email, password }: LoginRequest) => {
 		const credential = await authRepository.findCredentialByEmail(

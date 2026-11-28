@@ -1,5 +1,7 @@
 import type { Request, Response } from "express"
+import type { AuthenticatedRequest } from "./auth.middleware.js"
 import {
+	handleRequestSchema,
 	loginRequestSchema,
 	logoutRequestSchema,
 	passwordResetCompleteSchema,
@@ -24,6 +26,26 @@ const login = async (request: Request, response: Response) => {
 	response.json(await authService.login(body))
 }
 
+const checkHandle = async (request: Request, response: Response) => {
+	const { handle } = handleRequestSchema.parse(request.query)
+	response.json(
+		await authService.checkHandle(
+			(request as AuthenticatedRequest).auth.userId,
+			handle,
+		),
+	)
+}
+
+const updateHandle = async (request: Request, response: Response) => {
+	const { handle } = handleRequestSchema.parse(request.body)
+	response.json(
+		await authService.updateHandle(
+			(request as AuthenticatedRequest).auth.userId,
+			handle,
+		),
+	)
+}
+
 const refresh = async (request: Request, response: Response) => {
 	const body = parseBody(refreshRequestSchema, request.body)
 	response.json(await authService.refresh(body.refreshToken))
@@ -46,10 +68,12 @@ const completePasswordReset = async (request: Request, response: Response) => {
 }
 
 export {
+	checkHandle,
 	completePasswordReset,
 	login,
 	logout,
 	refresh,
 	register,
 	requestPasswordReset,
+	updateHandle,
 }

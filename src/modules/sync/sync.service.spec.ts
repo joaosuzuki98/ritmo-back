@@ -44,4 +44,14 @@ describe("sync mascot migration", () => {
 		expect(result.changes.users?.updated).toEqual([user])
 		expect(repository.findUserForMigration).not.toHaveBeenCalled()
 	})
+
+	it("refreshes the user when a client migrates its handle column", async () => {
+		const user = { id: "user-1", handle: "ritmo_1" }
+		repository.findChangesSince.mockResolvedValue({
+			users: { created: [], updated: [], deleted: [] },
+		})
+		repository.findUserForMigration.mockResolvedValue(user)
+		const result = await syncService.pullChanges("user-1", 50, false, true)
+		expect(result.changes.users?.updated).toEqual([user])
+	})
 })
