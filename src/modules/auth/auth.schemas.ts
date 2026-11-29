@@ -56,13 +56,35 @@ const authUserSchema = registry.register(
 	z.object({
 		id: z.string(),
 		name: z.string(),
+		handle: z.string(),
 		mascotName: z.string().nullable(),
+		mascotType: z.string().nullable(),
 		email: z.string().email(),
 		totalPoints: z.number(),
 		level: z.number(),
 		createdAt: z.number(),
 		updatedAt: z.number(),
 	}),
+)
+
+const handleSchema = z
+	.string()
+	.trim()
+	.toLowerCase()
+	.min(3)
+	.max(30)
+	.regex(/^[a-z0-9_.]+$/)
+const handleRequestSchema = registry.register(
+	"HandleRequest",
+	z.object({ handle: handleSchema }),
+)
+const handleResponseSchema = registry.register(
+	"HandleResponse",
+	z.object({ handle: z.string() }),
+)
+const handleAvailabilitySchema = registry.register(
+	"HandleAvailability",
+	z.object({ handle: z.string(), available: z.boolean() }),
 )
 
 const authResponseSchema = registry.register(
@@ -89,6 +111,9 @@ export type PasswordResetComplete = z.infer<typeof passwordResetCompleteSchema>
 
 export {
 	authResponseSchema,
+	handleAvailabilitySchema,
+	handleRequestSchema,
+	handleResponseSchema,
 	loginRequestSchema,
 	logoutRequestSchema,
 	messageResponseSchema,

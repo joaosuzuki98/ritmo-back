@@ -41,6 +41,7 @@ describe.skipIf(!databaseUrl)("AI proposal PostgreSQL integration", () => {
 			data: {
 				id: userId,
 				name: "AI integration",
+				handle: `ai_${userId.replaceAll("-", "").slice(0, 24)}`,
 				email: `${userId}@example.test`,
 			},
 		})

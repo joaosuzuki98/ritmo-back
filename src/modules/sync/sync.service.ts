@@ -32,7 +32,13 @@ const assertUniqueIds = (
 	}
 }
 
-const pullChanges = async (userId: string, lastPulledAt: number | null) =>
+const pullChanges = async (
+	userId: string,
+	lastPulledAt: number | null,
+	refreshMascotType = false,
+	refreshHandle = false,
+	refreshExperience = false,
+) =>
 	syncRepository.transaction(async (client) => {
 		const currentTimestamp = await syncRepository.lockSyncState(client, userId)
 		if (lastPulledAt !== null && BigInt(lastPulledAt) > currentTimestamp) {
@@ -56,6 +62,21 @@ const pullChanges = async (userId: string, lastPulledAt: number | null) =>
 						userId,
 						BigInt(lastPulledAt),
 					)
+		if (
+			lastPulledAt !== null &&
+			(refreshMascotType || refreshHandle || refreshExperience)
+		) {
+			const userChanges = changes.users
+			if (
+				userChanges &&
+				userChanges.created.length === 0 &&
+				userChanges.updated.length === 0 &&
+				userChanges.deleted.length === 0
+			) {
+				const user = await syncRepository.findUserForMigration(client, userId)
+				if (user) userChanges.updated.push(user)
+			}
+		}
 		return { changes, timestamp: Number(timestamp) }
 	})
 
