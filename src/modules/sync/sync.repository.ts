@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client"
+import { assertMascotOwned } from "../cosmic/ownership/index.js"
 
 import { prisma } from "../shared/database.js"
 import { AppError, problemTypeUri } from "../shared/errors.js"
@@ -254,11 +255,11 @@ const lockSyncState = async (
 	client: Prisma.TransactionClient,
 	userId: string,
 ) => {
-	await client.syncState.upsert({
-		where: { userId },
-		create: { userId, timestamp: BigInt(Date.now()) },
-		update: {},
-	})
+	const initialTimestamp = BigInt(Date.now())
+	await client.$executeRaw`
+		INSERT INTO "sync_states" ("user_id", "timestamp")
+		VALUES (${userId}, ${initialTimestamp}) ON CONFLICT ("user_id") DO NOTHING
+	`
 	const rows = await client.$queryRaw<{ timestamp: bigint }[]>`
 		SELECT "timestamp" FROM "sync_states" WHERE "user_id" = ${userId} FOR UPDATE
 	`
@@ -412,6 +413,8 @@ const pushRecord = async (
 	}
 	const id = getRecordId(record)
 	const data = toPrismaData(collectionName, userId, record, operation)
+	if (collectionName === "users" && "mascotType" in data)
+		await assertMascotOwned(client, userId, data.mascotType)
 	await verifyReferences(client, collectionName, userId, data)
 	const where = { AND: [collection.whereForOwner(userId), { id }] }
 	const previousCompletion =

@@ -25,6 +25,8 @@ model User {
   mascotType  String? @map("mascot_type")
   email       String
   totalPoints Float   @default(0) @map("total_points")
+  cosmicDust  Int     @default(0) @map("cosmic_dust")
+  ownedMascotsSnapshot String @default("[]") @map("owned_mascots_snapshot")
   level       Float   @default(1)
   createdAt   BigInt  @default(dbgenerated("((EXTRACT(epoch FROM CURRENT_TIMESTAMP) * (1000)::numeric))::bigint")) @map("created_at")
   updatedAt   BigInt  @default(dbgenerated("((EXTRACT(epoch FROM CURRENT_TIMESTAMP) * (1000)::numeric))::bigint")) @map("updated_at")
@@ -52,6 +54,10 @@ model User {
   syncState               SyncState?
   syncChanges             SyncChange[]
   experienceAwards        ExperienceAward[]
+  cosmicWallet            CosmicWallet?
+  cosmicTransactions      CosmicTransaction[]
+  codeRedemptions         CodeRedemption[]
+  ownedMascots            OwnedMascot[]
   aiProposals             AiProposal[]
   friendRequestsSent      Friendship[] @relation("FriendshipSender")
   friendRequestsReceived  Friendship[] @relation("FriendshipRecipient")
@@ -59,6 +65,70 @@ model User {
   @@index([email])
   @@index([totalPoints(sort: Desc), id])
   @@map("users")
+}
+
+// ===== cosmic dust =====
+model OwnedMascot {
+  userId    String   @map("user_id")
+  mascot    String
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@id([userId, mascot])
+  @@map("owned_mascots")
+}
+
+model CosmicWallet {
+  userId    String @id @map("user_id")
+  balance   Int    @default(0)
+  user      User   @relation(fields: [userId], references: [id])
+
+  @@map("cosmic_wallets")
+}
+
+model CosmicTransaction {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id")
+  amount         Int
+  kind           String
+  idempotencyKey String   @map("idempotency_key")
+  requestHash    String   @map("request_hash")
+  balanceAfter   Int      @map("balance_after")
+  createdAt      DateTime @default(now()) @map("created_at")
+  user           User     @relation(fields: [userId], references: [id])
+  redemption     CodeRedemption?
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@map("cosmic_transactions")
+}
+
+model RedeemCode {
+  id          String           @id @default(uuid()) @db.Uuid
+  codeHash    String           @unique @map("code_hash")
+  amount      Int
+  active      Boolean          @default(true)
+  maxUses     Int              @default(100) @map("max_uses")
+  usedCount   Int              @default(0) @map("used_count")
+  expiresAt   DateTime?        @map("expires_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  redemptions CodeRedemption[]
+
+  @@map("redeem_codes")
+}
+
+model CodeRedemption {
+  id            String            @id @default(uuid()) @db.Uuid
+  codeId        String            @db.Uuid @map("code_id")
+  userId        String            @map("user_id")
+  transactionId String            @unique @db.Uuid @map("transaction_id")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  code          RedeemCode        @relation(fields: [codeId], references: [id])
+  user          User              @relation(fields: [userId], references: [id])
+  transaction   CosmicTransaction @relation(fields: [transactionId], references: [id])
+
+  @@unique([codeId, userId])
+  @@map("code_redemptions")
 }
 
 model Friendship {

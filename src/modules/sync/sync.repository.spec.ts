@@ -7,6 +7,9 @@ import { syncRepository } from "./sync.repository.js"
 describe("sync user mascot", () => {
 	it("persists mascot type on an owned user update", async () => {
 		const client = {
+			ownedMascot: {
+				findUnique: vi.fn().mockResolvedValue({ mascot: "venus" }),
+			},
 			user: {
 				findFirst: vi.fn().mockResolvedValue({ id: "user-1" }),
 				update: vi.fn().mockResolvedValue({ id: "user-1" }),
@@ -50,6 +53,28 @@ describe("sync user mascot", () => {
 		expect(client.user.findFirst).toHaveBeenCalledWith({
 			where: { id: "user-1" },
 		})
+	})
+
+	it("rejects equipping an unowned mascot", async () => {
+		const client = {
+			ownedMascot: { findUnique: vi.fn().mockResolvedValue(null) },
+			user: { findFirst: vi.fn(), update: vi.fn() },
+			syncChange: { create: vi.fn() },
+		}
+		await expect(
+			syncRepository.pushRecord(
+				client as never,
+				"user-1",
+				"users",
+				"updated",
+				{
+					id: "user-1",
+					mascot_type: "mars",
+				},
+				123n,
+			),
+		).rejects.toMatchObject({ code: "MASCOT_NOT_OWNED" })
+		expect(client.user.update).not.toHaveBeenCalled()
 	})
 })
 

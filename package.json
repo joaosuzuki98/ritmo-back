@@ -5,6 +5,7 @@
 	"main": "commitlint.config.js",
 	"scripts": {
 		"dev": "tsx watch src/server.ts",
+		"cosmic:create-code": "tsx src/modules/cosmic/cosmic.admin.ts",
 		"build": "tsc -p tsconfig.build.json",
 		"start": "node dist/server.js",
 		"lint": "biome check .",

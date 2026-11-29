@@ -7,6 +7,7 @@ import "../auth/auth.openapi.js"
 import "../ai/ai.openapi.js"
 import "../health/health.openapi.js"
 import "../friends/friends.openapi.js"
+import "../cosmic/cosmic.openapi.js"
 import "../leaderboard/leaderboard.openapi.js"
 import "../sync/sync.openapi.js"
 
