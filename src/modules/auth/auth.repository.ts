@@ -5,6 +5,7 @@ import { prisma } from "../shared/database.js"
 type CreateAccountInput = {
 	userId: string
 	name: string
+	handle: string
 	mascotName: string
 	email: string
 	passwordHash: string
@@ -19,6 +20,7 @@ export const authRepository = {
 			data: {
 				id: input.userId,
 				name: input.name,
+				handle: input.handle,
 				mascotName: input.mascotName,
 				email: input.email,
 				authCredential: {
@@ -35,6 +37,43 @@ export const authRepository = {
 					},
 				},
 			},
+		}),
+	findByHandle: (handle: string) =>
+		prisma.user.findUnique({ where: { handle }, select: { id: true } }),
+	updateHandle: async (userId: string, handle: string) =>
+		prisma.$transaction(async (client) => {
+			await client.syncState.upsert({
+				where: { userId },
+				create: { userId, timestamp: BigInt(Date.now()) },
+				update: {},
+			})
+			const states = await client.$queryRaw<{ timestamp: bigint }[]>`
+				SELECT "timestamp" FROM "sync_states" WHERE "user_id" = ${userId} FOR UPDATE
+			`
+			const state = states[0]
+			if (!state) throw new Error("Could not lock sync state.")
+			const user = await client.user.findUniqueOrThrow({
+				where: { id: userId },
+			})
+			if (user.handle === handle) return user
+			const timestamp = BigInt(
+				Math.max(Date.now(), Number(state.timestamp) + 1),
+			)
+			const updated = await client.user.update({
+				where: { id: userId },
+				data: { handle, updatedAt: timestamp },
+			})
+			await client.syncState.update({ where: { userId }, data: { timestamp } })
+			await client.syncChange.create({
+				data: {
+					userId,
+					tableName: "users",
+					recordId: userId,
+					operation: "updated",
+					changedAt: timestamp,
+				},
+			})
+			return updated
 		}),
 	findCredentialByEmail: (emailNormalized: string) =>
 		prisma.authCredential.findUnique({
@@ -151,3 +190,6 @@ export const authRepository = {
 export type AuthCredentialWithUser = Prisma.AuthCredentialGetPayload<{
 	include: { user: true }
 }>
+
+export const findUserByHandle = (handle: string) =>
+	prisma.user.findUnique({ where: { handle }, select: { id: true } })

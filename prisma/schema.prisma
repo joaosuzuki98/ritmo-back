@@ -20,9 +20,13 @@ enum HistoryEntity {
 model User {
   id          String  @id
   name        String
+  handle      String  @unique
   mascotName  String? @map("mascot_name")
+  mascotType  String? @map("mascot_type")
   email       String
   totalPoints Float   @default(0) @map("total_points")
+  cosmicDust  Int     @default(0) @map("cosmic_dust")
+  ownedMascotsSnapshot String @default("[]") @map("owned_mascots_snapshot")
   level       Float   @default(1)
   createdAt   BigInt  @default(dbgenerated("((EXTRACT(epoch FROM CURRENT_TIMESTAMP) * (1000)::numeric))::bigint")) @map("created_at")
   updatedAt   BigInt  @default(dbgenerated("((EXTRACT(epoch FROM CURRENT_TIMESTAMP) * (1000)::numeric))::bigint")) @map("updated_at")
@@ -49,9 +53,100 @@ model User {
   passwordResetCodes      PasswordResetCode[]
   syncState               SyncState?
   syncChanges             SyncChange[]
+  experienceAwards        ExperienceAward[]
+  cosmicWallet            CosmicWallet?
+  cosmicTransactions      CosmicTransaction[]
+  codeRedemptions         CodeRedemption[]
+  ownedMascots            OwnedMascot[]
+  aiProposals             AiProposal[]
+  friendRequestsSent      Friendship[] @relation("FriendshipSender")
+  friendRequestsReceived  Friendship[] @relation("FriendshipRecipient")
 
   @@index([email])
+  @@index([totalPoints(sort: Desc), id])
   @@map("users")
+}
+
+// ===== cosmic dust =====
+model OwnedMascot {
+  userId    String   @map("user_id")
+  mascot    String
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@id([userId, mascot])
+  @@map("owned_mascots")
+}
+
+model CosmicWallet {
+  userId    String @id @map("user_id")
+  balance   Int    @default(0)
+  user      User   @relation(fields: [userId], references: [id])
+
+  @@map("cosmic_wallets")
+}
+
+model CosmicTransaction {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id")
+  amount         Int
+  kind           String
+  idempotencyKey String   @map("idempotency_key")
+  requestHash    String   @map("request_hash")
+  balanceAfter   Int      @map("balance_after")
+  createdAt      DateTime @default(now()) @map("created_at")
+  user           User     @relation(fields: [userId], references: [id])
+  redemption     CodeRedemption?
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@map("cosmic_transactions")
+}
+
+model RedeemCode {
+  id          String           @id @default(uuid()) @db.Uuid
+  codeHash    String           @unique @map("code_hash")
+  amount      Int
+  active      Boolean          @default(true)
+  maxUses     Int              @default(100) @map("max_uses")
+  usedCount   Int              @default(0) @map("used_count")
+  expiresAt   DateTime?        @map("expires_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  redemptions CodeRedemption[]
+
+  @@map("redeem_codes")
+}
+
+model CodeRedemption {
+  id            String            @id @default(uuid()) @db.Uuid
+  codeId        String            @db.Uuid @map("code_id")
+  userId        String            @map("user_id")
+  transactionId String            @unique @db.Uuid @map("transaction_id")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  code          RedeemCode        @relation(fields: [codeId], references: [id])
+  user          User              @relation(fields: [userId], references: [id])
+  transaction   CosmicTransaction @relation(fields: [transactionId], references: [id])
+
+  @@unique([codeId, userId])
+  @@map("code_redemptions")
+}
+
+model Friendship {
+  id          String   @id @default(uuid()) @db.Uuid
+  senderId    String   @map("sender_id")
+  recipientId String   @map("recipient_id")
+  userLow     String   @map("user_low")
+  userHigh    String   @map("user_high")
+  status      String   @default("pending")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  sender    User @relation("FriendshipSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User @relation("FriendshipRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([userLow, userHigh])
+  @@index([recipientId, status])
+  @@index([senderId, status])
+  @@map("friendships")
 }
 
 model Category {
@@ -214,6 +309,7 @@ model CompletionRecord {
 
   @@index([habitId])
   @@index([date])
+  @@index([habitId, date, updatedAt(sort: Desc), id(sort: Desc)])
   @@map("completion_records")
 }
 
@@ -550,6 +646,23 @@ model Export {
 }
 
 // ===== backend-only authentication data =====
+model AiProposal {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id")
+  payload   Json
+  status    String   @default("pending")
+  timeZone  String?  @map("time_zone")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([expiresAt])
+  @@map("ai_proposals")
+}
+
 model AuthCredential {
   id              String   @id @default(uuid()) @db.Uuid
   userId          String   @unique @map("user_id")
@@ -616,4 +729,18 @@ model SyncChange {
   @@index([userId, changedAt])
   @@index([userId, tableName, recordId, changedAt])
   @@map("sync_changes")
+}
+
+// Awards remain after a habit is removed, preserving previously earned XP.
+model ExperienceAward {
+  userId  String  @map("user_id")
+  habitId String  @map("habit_id")
+  date    BigInt
+  active  Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([habitId, date])
+  @@index([userId])
+  @@map("experience_awards")
 }

@@ -5,6 +5,9 @@ import {
 } from "../shared/problem-details.schemas.js"
 import {
 	authResponseSchema,
+	handleAvailabilitySchema,
+	handleRequestSchema,
+	handleResponseSchema,
 	loginRequestSchema,
 	logoutRequestSchema,
 	messageResponseSchema,
@@ -32,6 +35,42 @@ const invalidJsonResponse = problemResponse("Malformed JSON request body")
 const payloadTooLargeResponse = problemResponse(
 	"Request body exceeds the limit",
 )
+
+registry.registerPath({
+	method: "get",
+	path: "/api/v1/profile/handle/availability",
+	tags: ["Profile"],
+	security: [{ bearerAuth: [] }],
+	request: { query: handleRequestSchema },
+	responses: {
+		200: {
+			description: "Handle availability (not a reservation)",
+			content: { "application/json": { schema: handleAvailabilitySchema } },
+		},
+		401: problemResponse("Authentication required"),
+		422: validationProblemResponse,
+	},
+})
+registry.registerPath({
+	method: "patch",
+	path: "/api/v1/profile/handle",
+	tags: ["Profile"],
+	security: [{ bearerAuth: [] }],
+	request: {
+		body: { content: { "application/json": { schema: handleRequestSchema } } },
+	},
+	responses: {
+		200: {
+			description: "Confirmed handle",
+			content: { "application/json": { schema: handleResponseSchema } },
+		},
+		400: invalidJsonResponse,
+		401: problemResponse("Authentication required"),
+		409: problemResponse("Handle is unavailable"),
+		422: validationProblemResponse,
+		413: payloadTooLargeResponse,
+	},
+})
 
 const registerPath = {
 	method: "post" as const,
