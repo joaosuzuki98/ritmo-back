@@ -12,9 +12,25 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
 
     steps:
       - name: Release Please
+        id: release
         uses: googleapis/release-please-action@v4
         with:
-          release-type: simple
+          release-type: node
+          include-component-in-tag: false
+
+  release-image:
+    needs: release
+    if: ${{ needs.release.outputs.release_created == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/docker-image.yml
+    with:
+      release_version: ${{ needs.release.outputs.version }}
+      release_sha: ${{ needs.release.outputs.sha }}

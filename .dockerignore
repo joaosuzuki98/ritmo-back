@@ -4,17 +4,29 @@
 # Secrets & sensitive files (ALWAYS EXCLUDED FOR SECURITY)
 .env
 .env.*
+**/.env
+**/.env.*
 *.key
 *.pem
 *_rsa
 *_rsa.*
 *.p12
 *.pfx
+**/*.key
+**/*.pem
+**/*_rsa
+**/*_rsa.*
+**/*.p12
+**/*.pfx
 .aws/
 .ssh/
 credentials
 secrets.yml
 secrets.yaml
+
+# Node.js dependencies and build output
+node_modules/
+dist/
 
 # Python
 __pycache__/
@@ -44,6 +56,10 @@ pip-delete-this-directory.txt
 # IDE & Editor files
 .vscode/
 .idea/
+.agents/
+.claude/
+.specify/
+.windsurf/
 *.swp
 *.swo
 *~
@@ -69,6 +85,8 @@ __tests__/
 *.test.ts
 *.spec.js
 *.spec.ts
+**/*.test.ts
+**/*.spec.ts
 *.test.py
 *_test.go
 coverage/
