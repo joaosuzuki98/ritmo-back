@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.0.0](https://github.com/joaosuzuki98/ritmo-back/compare/v1.0.0...v2.0.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove POST /api/v1/ai/chat; clients must use the new streaming API.
+
+### Features
+
+* add cosmic dust and mascot purchases ([2483be5](https://github.com/joaosuzuki98/ritmo-back/commit/2483be5367c80d7b5a832021f98db81b05cf5fd0))
+* add friendship invitations ([ffb45c0](https://github.com/joaosuzuki98/ritmo-back/commit/ffb45c089d53e2c5a2a5864e656555426e645a0f))
+* Add social profiles and global rankings ([1f59914](https://github.com/joaosuzuki98/ritmo-back/commit/1f5991448d1878ae4a9df5265e05fe413e2e51b6))
+* add synchronized AI data operations ([e48c099](https://github.com/joaosuzuki98/ritmo-back/commit/e48c09959776178e3ce88c31913d27331ff581c3))
+* add unique user handles ([a13ab21](https://github.com/joaosuzuki98/ritmo-back/commit/a13ab211d7a4b4f4c72c8cb513d6f8ee790ca736))
+* calculate experience and provide global leaderboard ([6b63ad2](https://github.com/joaosuzuki98/ritmo-back/commit/6b63ad2335b72bc8bf443034c39e6c0c4f42c1f0))
+* expose profile friends list ([46ee4fa](https://github.com/joaosuzuki98/ritmo-back/commit/46ee4facb24662e3680af5c54706e57767beff32))
+* expose public profile statistics ([2de9f7c](https://github.com/joaosuzuki98/ritmo-back/commit/2de9f7c844bbd926e25c309cf4d41e0578f33fdf))
+* Replace legacy chat with a server-side AI agent ([7397c77](https://github.com/joaosuzuki98/ritmo-back/commit/7397c777453ead01aaf805c7826c112682302e45))
+* replace legacy chat with server-side AI agent ([e7d04e7](https://github.com/joaosuzuki98/ritmo-back/commit/e7d04e7761bb7d58691613567cd05daa0ad2d88a))
+* synchronize selected user mascot ([1d7c77f](https://github.com/joaosuzuki98/ritmo-back/commit/1d7c77f28efe80ef42b03c25e6525b7c01fb37c9))
+
 ## 1.0.0 (2026-11-10)
 
 
