@@ -1,0 +1,118 @@
+name: Docker image
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release_version:
+        required: true
+        type: string
+      release_sha:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_sha || github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Determine image tags
+        id: metadata
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if [ -n "$RELEASE_VERSION" ]; then
+            if ! [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "Invalid release version for a Docker tag: $RELEASE_VERSION" >&2
+              exit 1
+            fi
+            node -e '
+              const pkg = require("./package.json");
+              const lock = require("./package-lock.json");
+              const version = process.env.RELEASE_VERSION;
+              if (pkg.version !== version || lock.version !== version || lock.packages[""].version !== version) {
+                console.error("Package versions do not match the release version.");
+                process.exit(1);
+              }
+            '
+            echo "artifact_suffix=$RELEASE_VERSION-$sha" >> "$GITHUB_OUTPUT"
+          else
+            echo "artifact_suffix=$sha" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          HUSKY: "0"
+
+      - name: Generate Prisma Client
+        run: npx prisma generate --schema prisma/schema.prisma --config prisma7.config.mts
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+
+      - name: Run tests
+        run: npm test
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+          PROBLEM_DETAILS_BASE_URL: https://example.com
+
+      - name: Build image
+        env:
+          IMAGE_SHA: ${{ steps.metadata.outputs.sha }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: |
+          docker build --tag "ritmo-back:$IMAGE_SHA" .
+          if [ -n "$RELEASE_VERSION" ]; then
+            docker tag "ritmo-back:$IMAGE_SHA" "ritmo-back:$RELEASE_VERSION"
+          fi
+
+      - name: Check image starts
+        env:
+          IMAGE_SHA: ${{ steps.metadata.outputs.sha }}
+        run: |
+          container_id=$(docker run -d -p 127.0.0.1:3000:3000 \
+            -e DATABASE_URL=postgresql://test:test@localhost:5432/test \
+            -e PROBLEM_DETAILS_BASE_URL=https://example.com \
+            -e AUTH_ACCESS_TOKEN_SECRET=01234567890123456789012345678901 \
+            "ritmo-back:$IMAGE_SHA")
+          trap 'docker logs "$container_id"; docker rm -f "$container_id"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 \
+            http://127.0.0.1:3000/api/v1/health
+
+      - name: Export image
+        env:
+          IMAGE_SHA: ${{ steps.metadata.outputs.sha }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: |
+          images=("ritmo-back:$IMAGE_SHA")
+          if [ -n "$RELEASE_VERSION" ]; then
+            images+=("ritmo-back:$RELEASE_VERSION")
+          fi
+          docker save --output ritmo-back.tar "${images[@]}"
+
+      - name: Upload image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ritmo-back-image-${{ steps.metadata.outputs.artifact_suffix }}
+          path: ritmo-back.tar
+          retention-days: 14
+          if-no-files-found: error

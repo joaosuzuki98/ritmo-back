@@ -12,7 +12,12 @@ const collectionChangesSchema = z.object({
 
 const syncPullRequestSchema = registry.register(
 	"SyncPullRequest",
-	z.object({ lastPulledAt: z.number().int().nonnegative().nullable() }),
+	z.object({
+		lastPulledAt: z.number().int().nonnegative().nullable(),
+		refreshMascotType: z.boolean().optional(),
+		refreshHandle: z.boolean().optional(),
+		refreshExperience: z.boolean().optional(),
+	}),
 )
 
 const syncPushRequestSchema = registry.register(

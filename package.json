@@ -1,10 +1,11 @@
 {
 	"name": "ritmo_back",
-	"version": "0.1.0",
+	"version": "1.0.0",
 	"description": "",
 	"main": "commitlint.config.js",
 	"scripts": {
 		"dev": "tsx watch src/server.ts",
+		"cosmic:create-code": "tsx src/modules/cosmic/cosmic.admin.ts",
 		"build": "tsc -p tsconfig.build.json",
 		"start": "node dist/server.js",
 		"lint": "biome check .",
@@ -19,9 +20,11 @@
 	"type": "module",
 	"dependencies": {
 		"@asteasolutions/zod-to-openapi": "^9.1.0",
+		"@js-temporal/polyfill": "^0.5.1",
 		"@prisma/adapter-pg": "^7.10.1",
 		"@prisma/client": "^7.10.0",
 		"argon2": "^0.45.2",
+		"dotenv": "^17.4.2",
 		"express": "^5.2.1",
 		"express-rate-limit": "^8.7.3",
 		"inngest": "^4.20.0",
@@ -43,7 +46,6 @@
 		"@types/pg": "^8.23.1",
 		"@types/supertest": "^7.2.1",
 		"@types/swagger-ui-express": "^4.1.8",
-		"dotenv": "^17.4.2",
 		"husky": "^9.1.7",
 		"lint-staged": "^16.4.0",
 		"prisma": "^7.10.0",

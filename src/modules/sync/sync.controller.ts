@@ -28,9 +28,16 @@ const countCollectionChanges = (
 	)
 
 const pullChanges = async (request: Request, response: Response) => {
-	const { lastPulledAt } = syncPullRequestSchema.parse(request.body)
+	const { lastPulledAt, refreshMascotType, refreshHandle, refreshExperience } =
+		syncPullRequestSchema.parse(request.body)
 	const userId = (request as AuthenticatedRequest).auth.userId
-	const result = await syncService.pullChanges(userId, lastPulledAt)
+	const result = await syncService.pullChanges(
+		userId,
+		lastPulledAt,
+		refreshMascotType,
+		refreshHandle,
+		refreshExperience,
+	)
 	const collections = countCollectionChanges(result.changes)
 	request.log.info(
 		{

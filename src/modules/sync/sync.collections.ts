@@ -24,7 +24,7 @@ const syncCollections: SyncCollection[] = [
 		modelName: "User",
 		whereForOwner: (userId) => ({ id: userId }),
 		createDisabled: true,
-		writeFields: ["name", "mascot_name"],
+		writeFields: ["name", "mascot_name", "mascot_type"],
 	},
 	{ name: "categories", modelName: "Category", whereForOwner: userWhere },
 	{
