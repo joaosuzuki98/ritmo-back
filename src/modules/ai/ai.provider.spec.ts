@@ -20,10 +20,8 @@ beforeAll(async () => {
 	process.env.DATABASE_URL ??=
 		"postgresql://test:test@127.0.0.1:5432/test?schema=public"
 	process.env.PROBLEM_DETAILS_BASE_URL ??= "https://ritmoapp.com"
-	;[{ env }, { getClient, normalizeModelResponse }] = await Promise.all([
-		import("../shared/env.js"),
-		import("./ai.provider.js"),
-	])
+	;({ env } = await import("../shared/env.js"))
+	;({ getClient, normalizeModelResponse } = await import("./ai.provider.js"))
 })
 
 beforeEach(() => {
