@@ -21,10 +21,12 @@ Analyze the changes for this task and create the necessary commits, following th
 
 ## Follow Conventional Commits
 
-- Use the format `type: description` without a scope.
+- Use the format `type(scope): description`. Choose a concise, lowercase scope that identifies the affected area or component, such as `auth`, `api`, `tests`, `ci`, or `docs`.
+- Include a scope when it helps clarify the change. Omit it only when the change is broad or no single scope fits; do not invent a scope.
 - Choose a type that accurately describes the change, such as `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `perf`, or `chore`.
 - Write the description in English, using the imperative mood. Keep it brief and specific, start with a lowercase letter, and do not end it with a period.
-- Example: `feat: add signup form validation`.
+- Example: `feat(auth): add refresh-token rotation`.
+- Example without a scope: `docs: clarify local development setup`.
 - For a breaking change, follow the Conventional Commits breaking-change convention (`!` in the header and/or a `BREAKING CHANGE:` footer).
 
 ## Before and after committing
