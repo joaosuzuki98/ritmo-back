@@ -7,7 +7,7 @@ Analyze the changes for this task and create the necessary commits, following th
 
 ## Identify the changes
 
-1. Check the current branch with `git branch --show-current`.
+1. Check the current branch with `git branch --show-current`. Never create commits directly on `dev`, `hml`, or `main`. If the current branch is one of these, or the branch cannot be determined (including detached HEAD), stop without staging or committing and ask the user to switch to an appropriate branch. Do not switch or create branches automatically.
 2. Review `git status`, the complete diff, and the changed files before preparing any commits.
 3. Determine which changes belong to this task. Do not infer task identifiers from the branch name or include unrelated changes.
 
@@ -33,6 +33,7 @@ Analyze the changes for this task and create the necessary commits, following th
 
 - Review the staged content for each commit to ensure it is atomic and contains no unrelated files or hunks.
 - Run checks appropriate to the changes when possible. Do not claim a check passed unless you ran it.
+- Recheck the current branch immediately before each commit; if it is `dev`, `hml`, `main`, or cannot be determined, stop without committing and inform the user.
 - Create commits using the prepared messages. Do not amend or rewrite existing commits, and do not push.
 - When finished, report the hash and message for each commit, along with the checks run and their results or failures.
 ```
